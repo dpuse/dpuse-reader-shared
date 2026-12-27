@@ -26,6 +26,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dpuse-reader-shared-test-core"
+version = "0.1.0"
+dependencies = [
+ "dpuse-reader-shared",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -4,8 +4,9 @@
 
 // Framework dependencies.
 import { selectListedValues } from '@/dataTypes/columnProfile';
-import type { ColumnAuditConfig, ColumnAuditor, DeclaredColumnConfig, InferenceSummary, ParsedRecord, StreamAudit } from '@dpuse/dpuse-shared';
-import { type ColumnTally, completeColumn, constructColumnTally, tallyValue } from '@/dataTypes/columnTally';
+import type { ColumnAuditConfig, ColumnAuditor, DeclaredColumnConfig, InferenceSummary, ParsedRecord, ParsedRecordsChunk, StreamAudit } from '@dpuse/dpuse-shared';
+import { type ColumnLocale, type ColumnTally, completeColumn, constructColumnTally, tallyValue } from '@/dataTypes/columnTally';
+import type { CompleteStreamAuditOptions, ParseStreamSummary, StreamAuditColumn, StreamAuditor, StreamAuditResult } from '@dpuse/dpuse-shared';
 import { constructDefaultColumnAuditConfig, inferUncountedValue } from '@/dataTypes/inference';
 import { determineLocaleDateOrder, determineLocaleDecimalSeparator } from '@/dataTypes/columnTally';
 import type { InferenceRecord, InferenceResult } from '@/dataTypes/inference/inferenceResult';
@@ -15,6 +16,8 @@ const YEAR_PATTERN = /^(?:19|20)\d{2}$/u; // 1900 to 2099, the years a header su
 interface ColumnSet {
     columnConfigs: ColumnAuditConfig[];
     complete: (dataRecordCount: number, isComplete: boolean) => void;
+    completeColumns: (dataRecordCount: number, declaredColumnConfigs: DeclaredColumnConfig[] | undefined, locale?: ColumnLocale) => void; // Every column of the item, without the columns of units 'complete' adds.
+    establishColumns: (columnCount: number) => void; // So a record that was not counted still gives the item its columns.
     inferRecord: (parsedRecord: ParsedRecord) => InferenceRecord;
     tallies: ColumnTally[];
     tallyRecord: (parsedRecord: ParsedRecord) => void;
@@ -107,6 +110,93 @@ function constructColumnAuditor(hasHeaders: boolean | undefined, declaredColumnC
     };
 }
 
+// Audits the records a parser's 'parseStream' hands over, for a parser's 'auditStream' to hand on. Yields the number of
+// records in each chunk once it is audited, and reads no further until the next is asked for. The time spent auditing
+// is kept apart from the parser's own in the summary, so a caller can tell what each cost. A caller that stops early, or
+// throws, also stops the parser's read.
+async function* auditParsedStream(
+    parsing: AsyncIterator<ParsedRecordsChunk, ParseStreamSummary, undefined>,
+    hasHeaders: boolean | undefined
+): AsyncGenerator<{ recordCount: number }, StreamAudit, undefined> {
+    const streamAuditor = constructStreamAuditor(hasHeaders);
+    let auditDuration = 0;
+    let isParsingDone = false;
+    try {
+        let parsed = await parsing.next();
+        while (parsed.done !== true) {
+            const { records } = parsed.value;
+            const auditStartedAt = performance.now();
+            for (const parsedRecord of records) streamAuditor.auditRecord(parsedRecord);
+            auditDuration += performance.now() - auditStartedAt;
+            yield { recordCount: records.length };
+            parsed = await parsing.next();
+        }
+        isParsingDone = true;
+        return streamAuditor.constructStreamAudit({ ...parsed.value, auditDuration });
+    } finally {
+        if (!isParsingDone) await parsing.return?.();
+    }
+}
+
+/**
+ * Construct stream auditor. Audits an item's columns inside a JavaScript parser's 'auditStream', a record at a time as
+ * the parser reads it, so no chunk of records is built only to be audited. It counts each value as
+ * 'constructColumnAuditor' does and hands the audit over as a parser that audits in WebAssembly does, so
+ * 'completeStreamAudit' completes both the same way. Unless 'hasHeaders' is false, the first record is held back for
+ * 'completeStreamAudit' to decide whether it is a header.
+ */
+function constructStreamAuditor(hasHeaders: boolean | undefined): StreamAuditor {
+    const columns = constructColumnSet(undefined);
+    let dataRecordCount = 0;
+    let leadingRecord: ParsedRecord | undefined;
+    let isLeadingRecord = true;
+
+    function completeColumns({ countsLeadingRecord, dateOrderId, decimalSeparatorId, declaredColumnConfigs, labels }: CompleteStreamAuditOptions): StreamAuditResult {
+        if (leadingRecord != null && countsLeadingRecord) {
+            dataRecordCount++;
+            columns.tallyRecord(leadingRecord);
+        } else if (leadingRecord != null) {
+            columns.establishColumns(leadingRecord.length); // A header wider than every record under it has a column for each of its values.
+        }
+        // A column's name can support its holding categories, so each column is named before it is completed.
+        for (const [columnIndex, columnConfig] of columns.columnConfigs.entries()) {
+            const label = labels[columnIndex];
+            if (label !== undefined) columnConfig.label = { en: label };
+        }
+        columns.completeColumns(dataRecordCount, declaredColumnConfigs, { dateOrderId, decimalSeparatorId });
+        const streamAuditColumns = columns.columnConfigs.map(
+            ({ hasMissingValues: _hasMissingValues, label: _label, leadingInferenceCounts: _leadingInferenceCounts, ...column }, columnIndex): StreamAuditColumn => {
+                const tally = columns.tallies[columnIndex];
+                return { ...column, plainNumberValueCount: tally?.plainNumberValueCount ?? 0, unitCounts: [...(tally?.unitCounts ?? [])], valueCount: tally?.valueCount ?? 0 };
+            }
+        );
+        return { columns: streamAuditColumns, dataRecordCount };
+    }
+
+    return {
+        auditRecord(parsedRecord: ParsedRecord): void {
+            if (isLeadingRecord && hasHeaders !== false) {
+                leadingRecord = parsedRecord;
+            } else {
+                dataRecordCount++;
+                columns.tallyRecord(parsedRecord);
+            }
+            isLeadingRecord = false;
+        },
+        constructStreamAudit(summary: ParseStreamSummary): StreamAudit {
+            return {
+                complete: completeColumns,
+                discard(): void {
+                    // The columns are ordinary objects, so there is nothing to free.
+                },
+                inferenceCounts: columns.columnConfigs.map(({ inferenceCounts }) => inferenceCounts),
+                leadingRecord,
+                summary
+            };
+        }
+    };
+}
+
 /**
  * Complete stream audit. Describes the columns of an audit that a parser made itself, as 'constructColumnAuditor'
  * describes the columns it audited. The parser counted every value, so only what it leaves to its caller is done
@@ -170,19 +260,23 @@ function constructColumnSet(declaredColumnConfigs: DeclaredColumnConfig[] | unde
         return { columnConfig, tally };
     }
 
+    function completeColumns(dataRecordCount: number, columnDeclaredColumnConfigs: DeclaredColumnConfig[] | undefined, locale?: ColumnLocale): void {
+        for (const [columnIndex, columnConfig] of columnConfigs.entries()) {
+            const { tally } = establishColumn(columnIndex);
+            completeColumn(tally, columnConfig, columnDeclaredColumnConfigs?.[columnIndex], locale);
+            columnConfig.blankValueCount = tally.blankValueCount;
+            columnConfig.nullValueCount = tally.nullValueCount;
+            columnConfig.emptyValueCount = dataRecordCount - tally.valueCount - tally.blankValueCount - tally.nullValueCount; // Whatever is left has no value in the item, including records too short to reach the column.
+            columnConfig.hasMissingValues = tally.valueCount !== dataRecordCount;
+        }
+    }
+
     return {
         columnConfigs,
         tallies,
         complete(dataRecordCount: number, isComplete: boolean): void {
             const itemColumnCount = columnConfigs.length;
-            for (const [columnIndex, columnConfig] of columnConfigs.entries()) {
-                const { tally } = establishColumn(columnIndex);
-                completeColumn(tally, columnConfig, declaredColumnConfigs?.[columnIndex]);
-                columnConfig.blankValueCount = tally.blankValueCount;
-                columnConfig.nullValueCount = tally.nullValueCount;
-                columnConfig.emptyValueCount = dataRecordCount - tally.valueCount - tally.blankValueCount - tally.nullValueCount; // Whatever is left has no value in the item, including records too short to reach the column.
-                columnConfig.hasMissingValues = tally.valueCount !== dataRecordCount;
-            }
+            completeColumns(dataRecordCount, declaredColumnConfigs);
             // Added after every column of the item, so each of those keeps the position its values have in a record.
             for (let columnIndex = 0; columnIndex < itemColumnCount; columnIndex++) {
                 const columnConfig = columnConfigs[columnIndex];
@@ -192,6 +286,10 @@ function constructColumnSet(declaredColumnConfigs: DeclaredColumnConfig[] | unde
                 const unitColumnConfig = constructUnitColumnConfig(columnConfig, tallies[columnIndex], columnIndex, dataRecordCount);
                 if (unitColumnConfig != null) columnConfigs.push(unitColumnConfig);
             }
+        },
+        completeColumns,
+        establishColumns(columnCount: number): void {
+            for (let columnIndex = 0; columnIndex < columnCount; columnIndex++) establishColumn(columnIndex);
         },
         inferRecord(parsedRecord: ParsedRecord): InferenceRecord {
             return parsedRecord.map((parsedValue, columnIndex) => {
@@ -361,4 +459,4 @@ function findDominantType(columnConfig: ColumnAuditConfig, hasHeaderRow: boolean
 //#endregion ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Exposures.
-export { DEFINITE_NULL_VALUE_STRINGS, NULL_VALUE_STRINGS, completeStreamAudit, constructColumnAuditor, inferDataTypes };
+export { DEFINITE_NULL_VALUE_STRINGS, NULL_VALUE_STRINGS, auditParsedStream, completeStreamAudit, constructColumnAuditor, constructStreamAuditor, inferDataTypes };

@@ -21,6 +21,10 @@
         ".": {
             "types": "./dist/types/src/index.d.ts",
             "import": "./dist/dpuse-reader-shared.es.js"
+        },
+        "./rust": {
+            "types": "./dist/types/src/rust.d.ts",
+            "import": "./dist/rust/index.es.js"
         }
     },
     "files": [
@@ -52,6 +56,7 @@
     "scripts": {
         "audit": "node -e \"import('@dpuse/dpuse-development').then(m => m.auditDependencies())\"",
         "build": "node -e \"import('@dpuse/dpuse-development').then(m => m.buildProject())\"",
+        "build:wasm": "wasm-pack build rust/dpuse_reader_shared_test_core --target web --dev",
         "check": "node -e \"import('@dpuse/dpuse-development').then(m => m.checkProject())\"",
         "document": "node -e \"import('@dpuse/dpuse-development').then(m => m.documentProject('MIT;Unicode-3.0'))\"",
         "format": "node -e \"import('@dpuse/dpuse-development').then(m => m.formatCode())\"",

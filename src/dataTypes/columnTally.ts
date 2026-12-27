@@ -35,6 +35,13 @@ export interface ColumnTally {
     valueCount: number; // Values that are not void.
 }
 
+// The decimal separator and the date order that settle a column whose values prove neither. The browser's when not
+// given.
+export interface ColumnLocale {
+    dateOrderId: DateOrderId;
+    decimalSeparatorId: DecimalSeparatorId;
+}
+
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const MIN_INFERENCE_THRESHOLD = 0.7; // 70% of a column's values, void ones left out, must fit its type.
@@ -128,9 +135,14 @@ export function tallyValue(tally: ColumnTally, columnConfig: ColumnAuditConfig, 
 }
 
 // Settles how the column reads ambiguous values, then chooses its type, or takes the type its source states.
-export function completeColumn(tally: ColumnTally, columnConfig: ColumnAuditConfig, declaredColumnConfig?: DeclaredColumnConfig): void {
-    settleDecimalSeparator(tally, columnConfig);
-    settleDateOrder(tally, columnConfig);
+export function completeColumn(
+    tally: ColumnTally,
+    columnConfig: ColumnAuditConfig,
+    declaredColumnConfig: DeclaredColumnConfig | undefined,
+    locale: ColumnLocale | undefined
+): void {
+    settleDecimalSeparator(tally, columnConfig, locale?.decimalSeparatorId);
+    settleDateOrder(tally, columnConfig, locale?.dateOrderId);
     settleCompactTemporalValues(tally, columnConfig);
     const declaredDataTypeId = declaredColumnConfig?.dataTypeId;
     if (declaredDataTypeId == null) applyColumnType(tally, columnConfig);
@@ -291,15 +303,16 @@ function addNullWords(tally: ColumnTally, columnConfig: ColumnAuditConfig): void
     }
 }
 
-// The separator most of the column's values prove. With no proof either way, the browser's locale decides. Either a
-// tie or a column that proves both is reported, because some of its values are then being read by a guess.
-function settleDecimalSeparator(tally: ColumnTally, columnConfig: ColumnAuditConfig): void {
+// The separator most of the column's values prove. With no proof either way, the locale's decides, which is the
+// browser's unless the caller gave one. Either a tie or a column that proves both is reported, because some of its
+// values are then being read by a guess.
+function settleDecimalSeparator(tally: ColumnTally, columnConfig: ColumnAuditConfig, localeDecimalSeparatorId: DecimalSeparatorId | undefined): void {
     const { ',': commaCount, '.': pointCount } = tally.decimalSeparatorCounts;
     const ambiguousFormats = [...tally.ambiguousNumberFormats];
     if (commaCount === 0 && pointCount === 0 && ambiguousFormats.length === 0) return;
     for (const typeKey of Object.keys(columnConfig.inferenceCounts)) if (typeKey.startsWith('numeric.')) tally.baseNumericSubtypeIds.add(typeKey.slice('numeric.'.length)); // Before the ambiguous values are counted.
 
-    let decimalSeparatorId = determineLocaleDecimalSeparator();
+    let decimalSeparatorId = localeDecimalSeparatorId ?? determineLocaleDecimalSeparator();
     if (commaCount > pointCount) decimalSeparatorId = ',';
     else if (pointCount > commaCount) decimalSeparatorId = '.';
     columnConfig.decimalSeparatorId = decimalSeparatorId;
@@ -320,12 +333,12 @@ function settleDecimalSeparator(tally: ColumnTally, columnConfig: ColumnAuditCon
     }
 }
 
-function settleDateOrder(tally: ColumnTally, columnConfig: ColumnAuditConfig): void {
+function settleDateOrder(tally: ColumnTally, columnConfig: ColumnAuditConfig, localeDateOrderId: DateOrderId | undefined): void {
     const { dayFirst: dayFirstCount, monthFirst: monthFirstCount } = tally.dateOrderCounts;
     const ambiguousFormats = Object.entries(tally.ambiguousDateFormatCounts);
     if (dayFirstCount === 0 && monthFirstCount === 0 && ambiguousFormats.length === 0) return;
 
-    let dateOrderId = determineLocaleDateOrder();
+    let dateOrderId = localeDateOrderId ?? determineLocaleDateOrder();
     if (dayFirstCount > monthFirstCount) dateOrderId = 'dayFirst';
     else if (monthFirstCount > dayFirstCount) dateOrderId = 'monthFirst';
     columnConfig.dateOrderId = dateOrderId;

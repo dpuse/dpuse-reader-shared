@@ -1,0 +1,15 @@
+[package]
+name = "dpuse-reader-shared-test-core"
+version = "0.1.0"
+edition = "2024"
+authors = ["Data Positioning <info@dpuse.app>"]
+license = "MIT"
+description = "A small Rust core the tests of the TypeScript wrapper read with. It is not published"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+dpuse-reader-shared = { path = "../dpuse_reader_shared" }
