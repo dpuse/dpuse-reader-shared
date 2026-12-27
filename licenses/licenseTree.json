@@ -1,5 +1,5 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.100",
   "name": "@dpuse/dpuse-reader-shared",
   "dependencies": {
     "@dpuse/dpuse-development": {
@@ -125,7 +125,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.300"
+          "version": "1.0.301"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -201,8 +201,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.300",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.300.tgz",
+      "version": "1.0.301",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.301.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {

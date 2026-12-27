@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-reader-shared",
-    "version": "1.0.2",
+    "version": "1.0.101",
     "private": false,
     "description": "What every DPUse parser shares: type inference, the audit of each column and the conversion of each value to its column's type, in TypeScript and in Rust.",
     "license": "MIT",
@@ -66,7 +66,7 @@
         "test": "node -e \"import('@dpuse/dpuse-development').then(m => m.testProject())\""
     },
     "dependencies": {
-        "@dpuse/dpuse-shared": "^1.0.300"
+        "@dpuse/dpuse-shared": "^1.0.301"
     },
     "devDependencies": {
         "@dpuse/dpuse-development": "^1.1.131",
