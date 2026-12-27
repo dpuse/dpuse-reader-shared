@@ -1,0 +1,3 @@
+[workspace]
+members = ["dpuse_reader_shared"]
+resolver = "2"
