@@ -26,6 +26,16 @@ The Shared Reader library holds what every DPUse parser shares: it infers the ty
 
 <!-- OPENING_END -->
 
+## To do
+
+- Review the Clippy warnings that `npm run lint` shows. All are in `rust/dpuse_reader_shared/src/inference`:
+    - `column_profile.rs:384` ─ a very complex type, which could be given a name.
+    - `numeric.rs:474` ─ an `if` that can be merged with the one around it.
+    - `numeric.rs:742` ─ a sort that could use `sort_by_key`.
+    - `value_distribution.rs:160` and `:163` ─ a negated comparison of values that may not be comparable.
+    - `mod.rs:283` ─ a remainder check that could use `is_multiple_of`.
+- Set up the Rust formatter. `npm run formatRust` runs rustfmt, but there is no `rustfmt.toml` yet, so it would use rustfmt's defaults and rewrap about 450 places. Agree the settings first, then format the code in one commit.
+
 <!-- USAGE_START -->
 
 ## Usage
