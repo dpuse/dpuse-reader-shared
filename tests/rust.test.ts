@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ── DPUse Framework
 import type { AuditStreamOptions, ColumnReadingConfig, CompleteStreamAuditOptions, ConvertedRecordsChunk } from '@dpuse/dpuse-shared';
-import { constructOtherValueDelimiterId, constructTextDecoder } from '@dpuse/dpuse-shared';
+import { constructOtherValueDelimiterId, constructTextDecoder, DEFAULT_DELIMITED_TEXT_READING_CONFIG } from '@dpuse/dpuse-shared';
 import type { ConvertStreamOptions, ParsedRecord, ParseStreamOptions, ParseStreamSummary, StoreValue } from '@dpuse/dpuse-shared';
 import type { StreamAudit, ToolConfig } from '@dpuse/dpuse-shared';
 
@@ -52,6 +52,7 @@ const TOOL_CONFIGS: ToolConfig[] = [
 const WASM_URL = new URL('../rust/dpuse_reader_shared_test_core/pkg/dpuse_reader_shared_test_core_bg.wasm', import.meta.url);
 
 const SEMICOLON = 59;
+const DEFAULT_CHARACTER_BYTES = { comment: undefined, escape: undefined, quote: 34 }; // Read with '"' and no other character, as an item is with no settings chosen.
 
 const PARSE_STREAM_OPTIONS = { abortSignal: new AbortController().signal, chunkSize: undefined, dataFormatId: 'dtv', encodingId: 'utf-8', valueDelimiterId: ';' } as const;
 
@@ -134,7 +135,7 @@ describe('parseStream', () => {
             recordCount: 2,
             replacementCharacterCount: 0
         });
-        expect(core.constructRecordParser).toHaveBeenCalledExactlyOnceWith(SEMICOLON);
+        expect(core.constructRecordParser).toHaveBeenCalledExactlyOnceWith(SEMICOLON, DEFAULT_CHARACTER_BYTES);
         expect(made.recordParser?.free).toHaveBeenCalledOnce();
     });
 
@@ -235,7 +236,35 @@ describe('parseStream', () => {
         const { chunks } = await readParsedStream(createStream('a#b\n'), { valueDelimiterId: constructOtherValueDelimiterId('#') });
 
         expect(chunks.flat()).toEqual([['a', 'b']]);
-        expect(core.constructRecordParser).toHaveBeenCalledExactlyOnceWith(35);
+        expect(core.constructRecordParser).toHaveBeenCalledExactlyOnceWith(35, DEFAULT_CHARACTER_BYTES);
+    });
+
+    it('hands the core the comment, quote and escape characters the user chose, each as a byte, for every kind of read', async () => {
+        const delimitedTextReadingConfig = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, commentCharacter: '#', escapeCharacter: '\\', quoteCharacter: "'" };
+        const characterBytes = { comment: 35, escape: 92, quote: 39 };
+
+        await readParsedStream(createStream('a;b\n'), { delimitedTextReadingConfig });
+        await readAuditedStream(createStream('a;b\n'), { delimitedTextReadingConfig });
+        await readConvertedStream(createStream('a;b\n'), { columnConfigs: [], delimitedTextReadingConfig });
+        await parsePreview(core, TOOL_CONFIGS, new TextEncoder().encode('a;b\n'), { dataFormatId: 'dtv', delimitedTextReadingConfig, encodingId: 'utf-8', isComplete: true, valueDelimiterIds: [';'] });
+
+        expect(core.constructRecordParser).toHaveBeenCalledWith(SEMICOLON, characterBytes);
+        expect(core.constructRecordAuditor).toHaveBeenCalledExactlyOnceWith(SEMICOLON, true, characterBytes);
+        expect(core.constructRecordConverter).toHaveBeenCalledExactlyOnceWith(SEMICOLON, true, new Uint16Array(), new Uint32Array(), 10_000, characterBytes);
+    });
+
+    it('hands the core no quote for a read with no quote character, and no escape for one the same as the quote', async () => {
+        await readParsedStream(createStream('a;b\n'), { delimitedTextReadingConfig: { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, escapeCharacter: '\\', quoteCharacter: '' } });
+        await readParsedStream(createStream('a;b\n'), { delimitedTextReadingConfig: { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, escapeCharacter: '"' } });
+
+        expect(core.constructRecordParser).toHaveBeenNthCalledWith(1, SEMICOLON, { comment: undefined, escape: undefined, quote: undefined });
+        expect(core.constructRecordParser).toHaveBeenNthCalledWith(2, SEMICOLON, DEFAULT_CHARACTER_BYTES);
+    });
+
+    it('refuses a quote character that is not one ASCII character', async () => {
+        const parsing = readParsedStream(createStream('a;b\n'), { delimitedTextReadingConfig: { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, quoteCharacter: '’' } });
+
+        await expect(parsing).rejects.toThrow("Quote character '’' is not a single ASCII character.");
     });
 
     // The core splits on one byte, so a longer delimiter would otherwise be cut to its first character.
@@ -306,7 +335,7 @@ describe('auditStream', () => {
     it('holds the first record back, counts the rest into their columns and reports what it read', async () => {
         const { recordCounts, streamAudit } = await readAuditedStream(createStream('Name;Amount;When\nAda;1.5;03/04/2024\n', 'Lin;2;\nNA;x;""\n'));
 
-        expect(core.constructRecordAuditor).toHaveBeenCalledExactlyOnceWith(SEMICOLON, true);
+        expect(core.constructRecordAuditor).toHaveBeenCalledExactlyOnceWith(SEMICOLON, true, DEFAULT_CHARACTER_BYTES);
         expect(recordCounts).toEqual([2, 2]);
         expect(streamAudit.leadingRecord).toEqual(['Name', 'Amount', 'When']);
         expect(streamAudit.inferenceCounts).toEqual([{ 'string.plain': 2 }, { 'numeric.decimal': 1, 'numeric.integer': 1, 'string.plain': 1 }, { 'temporal.date': 1 }]);
@@ -328,7 +357,7 @@ describe('auditStream', () => {
     it('holds no record back for an item known to have no header', async () => {
         const { streamAudit } = await readAuditedStream(createStream('1\n2\n'), { hasHeaders: false });
 
-        expect(core.constructRecordAuditor).toHaveBeenCalledExactlyOnceWith(SEMICOLON, false);
+        expect(core.constructRecordAuditor).toHaveBeenCalledExactlyOnceWith(SEMICOLON, false, DEFAULT_CHARACTER_BYTES);
         expect(streamAudit.leadingRecord).toBeUndefined();
         expect(streamAudit.complete(COMPLETE_OPTIONS)).toMatchObject({ columns: [{ validValueCount: 2 }], dataRecordCount: 2 });
     });
@@ -422,7 +451,7 @@ describe('convertStream', () => {
         );
 
         // Each column's type and flags, and the value of a record each reads: the units come from the amounts.
-        expect(core.constructRecordConverter).toHaveBeenCalledExactlyOnceWith(SEMICOLON, true, Uint16Array.of(1, 19, 2, 68, 11, 0, 5), Uint32Array.of(0, 1, 2, 3, 4, 5, 1), 1);
+        expect(core.constructRecordConverter).toHaveBeenCalledExactlyOnceWith(SEMICOLON, true, Uint16Array.of(1, 19, 2, 68, 11, 0, 5), Uint32Array.of(0, 1, 2, 3, 4, 5, 1), 1, DEFAULT_CHARACTER_BYTES);
         expect(summary).toMatchObject({ commentLineCount: 0, issueCount: 0, recordCount: 5 });
         expect(summary.conversionDuration).toBeGreaterThanOrEqual(0); // Timed apart from the read, so the caller can count it as converting.
         expect(chunks.map(({ recordCount }) => recordCount)).toEqual([1, 3]);
@@ -447,7 +476,7 @@ describe('convertStream', () => {
 
         const { chunks } = await readConvertedStream(createStream('NA;NA\n"";""\n'), { columnConfigs, hasHeaders: false });
 
-        expect(core.constructRecordConverter).toHaveBeenCalledExactlyOnceWith(SEMICOLON, false, Uint16Array.of(769, 1), Uint32Array.of(0, 1), 10_000);
+        expect(core.constructRecordConverter).toHaveBeenCalledExactlyOnceWith(SEMICOLON, false, Uint16Array.of(769, 1), Uint32Array.of(0, 1), 10_000, DEFAULT_CHARACTER_BYTES);
         expect(chunks.flatMap((chunk) => listChunkValues(chunk))).toEqual([
             [null, null],
             ['NA', '']

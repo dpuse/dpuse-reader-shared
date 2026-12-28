@@ -30,6 +30,7 @@ pub trait RecordSource {
 #[derive(Clone, Copy, Default)]
 pub struct RecordCounts {
     pub byte_count: f64,
+    pub comment_line_count: u32, // Lines left out because they start with the comment character.
     pub empty_line_count: u32,
     pub issue_count: u32, // Records left out because a value in them is malformed.
     pub line_count: u32,

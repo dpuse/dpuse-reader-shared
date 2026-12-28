@@ -57,6 +57,11 @@ impl RecordParser {
         self.counts.byte_count
     }
 
+    #[wasm_bindgen(getter, js_name = commentLineCount)]
+    pub fn comment_line_count(&self) -> u32 {
+        self.counts.comment_line_count
+    }
+
     #[wasm_bindgen(getter, js_name = emptyLineCount)]
     pub fn empty_line_count(&self) -> u32 {
         self.counts.empty_line_count

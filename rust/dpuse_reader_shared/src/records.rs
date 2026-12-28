@@ -307,6 +307,11 @@ impl RecordAuditor {
         self.reader.counts().byte_count
     }
 
+    #[wasm_bindgen(getter, js_name = commentLineCount)]
+    pub fn comment_line_count(&self) -> u32 {
+        self.reader.counts().comment_line_count
+    }
+
     #[wasm_bindgen(getter, js_name = emptyLineCount)]
     pub fn empty_line_count(&self) -> u32 {
         self.reader.counts().empty_line_count
@@ -414,6 +419,11 @@ impl RecordConverter {
     #[wasm_bindgen(getter, js_name = byteCount)]
     pub fn byte_count(&self) -> f64 {
         self.reader.counts().byte_count
+    }
+
+    #[wasm_bindgen(getter, js_name = commentLineCount)]
+    pub fn comment_line_count(&self) -> u32 {
+        self.reader.counts().comment_line_count
     }
 
     #[wasm_bindgen(getter, js_name = emptyLineCount)]

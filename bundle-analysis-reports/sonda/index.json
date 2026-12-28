@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "version": "0.14.0",
-    "generatedAt": "2026-12-27T17:52:33.913Z",
+    "version": "0.15.0",
+    "generatedAt": "2026-12-28T09:54:16.724Z",
     "integration": "vite",
     "sources": false,
     "gzip": true,
@@ -21,7 +21,7 @@
       "name": "[unassigned]",
       "type": "other",
       "format": "other",
-      "uncompressed": 6662,
+      "uncompressed": 6672,
       "gzip": 285,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
@@ -31,8 +31,8 @@
       "name": "[unassigned]",
       "type": "other",
       "format": "other",
-      "uncompressed": 1211,
-      "gzip": 203,
+      "uncompressed": 1265,
+      "gzip": 245,
       "brotli": 0,
       "parent": "dist/rust/index.es.js"
     },
@@ -40,16 +40,16 @@
       "kind": "asset",
       "name": "dist/dpuse-reader-shared.es.js",
       "type": "script",
-      "uncompressed": 103237,
-      "gzip": 30223,
+      "uncompressed": 103412,
+      "gzip": 30292,
       "brotli": 0
     },
     {
       "kind": "asset",
       "name": "dist/rust/index.es.js",
       "type": "script",
-      "uncompressed": 9373,
-      "gzip": 3187,
+      "uncompressed": 9933,
+      "gzip": 3358,
       "brotli": 0
     },
     {
@@ -57,15 +57,15 @@
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 84550
+      "uncompressed": 88382
     },
     {
       "kind": "chunk",
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 9666,
-      "gzip": 2606,
+      "uncompressed": 9831,
+      "gzip": 2674,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -82,7 +82,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 12424,
-      "gzip": 3595,
+      "gzip": 3596,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -337,7 +337,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 12142,
-      "gzip": 3680,
+      "gzip": 3681,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -353,15 +353,15 @@
       "name": "src/rust.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 15880
+      "uncompressed": 16996
     },
     {
       "kind": "chunk",
       "name": "src/rust.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 8162,
-      "gzip": 2984,
+      "uncompressed": 8668,
+      "gzip": 3113,
       "brotli": 0,
       "parent": "dist/rust/index.es.js"
     }

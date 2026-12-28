@@ -4,26 +4,45 @@
 // at run time.
 
 // ── DPUse Framework
+import type { DelimitedTextReadingConfig } from '@dpuse/dpuse-shared';
 import type { AuditStreamOptions, ColumnReadingConfig, ConvertedColumn, ConvertedRecordsChunk } from '@dpuse/dpuse-shared';
-import { constructTextDecoder, getValueDelimiterCharacter, parseDelimitedPreview } from '@dpuse/dpuse-shared';
+import { constructTextDecoder, DEFAULT_DELIMITED_TEXT_READING_CONFIG, getValueDelimiterCharacter, parseDelimitedPreview } from '@dpuse/dpuse-shared';
 import type { ConvertStreamOptions, ParseStreamOptions, ParseStreamSummary, SampleIssue, StoreValue, StreamAudit } from '@dpuse/dpuse-shared';
 import type { ParsedRecord, ParsedRecordsChunk, ParsePreviewOptions, ParsePreviewResult } from '@dpuse/dpuse-shared';
 import type { StreamAuditResult, ToolConfig, ValueDelimiterId } from '@dpuse/dpuse-shared';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// ── Core ─ What a tool's Rust core gives this module to read with. Each function takes the value delimiter as a byte.
-// The auditor and the converter are the crate's own, built around the tool's record parser.
+// ── Core ─ What a tool's Rust core gives this module to read with. Each function takes the value delimiter as a byte,
+// and last the other characters the text is split with. The auditor and the converter are the crate's own, built around
+// the tool's record parser.
 export interface RustCore {
-    constructRecordAuditor: (delimiter: number, shouldHoldLeadingRecord: boolean) => RecordAuditor;
-    constructRecordConverter: (delimiter: number, hasHeaders: boolean, kinds: Uint16Array, sourceIndexes: Uint32Array, recordsPerChunk: number) => RecordConverter;
-    constructRecordParser: (delimiter: number) => RecordParser;
+    constructRecordAuditor: (delimiter: number, shouldHoldLeadingRecord: boolean, characterBytes: RecordCharacterBytes) => RecordAuditor;
+    constructRecordConverter: (
+        delimiter: number,
+        hasHeaders: boolean,
+        kinds: Uint16Array,
+        sourceIndexes: Uint32Array,
+        recordsPerChunk: number,
+        characterBytes: RecordCharacterBytes
+    ) => RecordConverter;
+    constructRecordParser: (delimiter: number, characterBytes: RecordCharacterBytes) => RecordParser;
+}
+
+// The characters the user chose to read delimited text with, each as a byte. Undefined for one the read does without:
+// no comment lines, no quoted values, or a quote inside a quoted value written twice rather than after an escape
+// character.
+export interface RecordCharacterBytes {
+    comment: number | undefined;
+    escape: number | undefined;
+    quote: number | undefined;
 }
 
 // ── Bindings ─ The objects of the core, as 'wasm-bindgen' describes them to JavaScript. A tool's generated bindings
 // must fit these, so a crate that has changed fails to compile against a wrapper that has not.
 interface RecordCounter {
     readonly byteCount: number;
+    readonly commentLineCount: number;
     readonly emptyLineCount: number;
     free: () => void;
     readonly issueCount: number;
@@ -147,7 +166,7 @@ export async function* parseStream(
 ): AsyncGenerator<ParsedRecordsChunk, ParseStreamSummary, undefined> {
     const transcoder = await constructUtf8Transcoder(options.encodingId, toolConfigs);
     options.abortSignal.throwIfAborted();
-    const recordParser = core.constructRecordParser(convertDelimiterToByte(options.valueDelimiterId));
+    const recordParser = core.constructRecordParser(convertDelimiterToByte(options.valueDelimiterId), constructCharacterBytes(options.delimitedTextReadingConfig));
     const recordsPerChunk = Math.max(1, Math.floor(options.chunkSize ?? DEFAULT_CHUNK_SIZE));
     const reader = stream.getReader();
     // The stream may not be tied to the signal, so an abort cancels the read rather than waiting for the next chunk.
@@ -198,9 +217,10 @@ export async function* parseStream(
  */
 export async function parsePreview(core: RustCore, toolConfigs: ToolConfig[], bytes: Uint8Array, options: ParsePreviewOptions): Promise<ParsePreviewResult> {
     const decoder = await constructTextDecoder(options.encodingId, toolConfigs);
+    const characterBytes = constructCharacterBytes(options.delimitedTextReadingConfig);
     return await parseDelimitedPreview(bytes, options, decoder, async (preview, delimiter, isComplete): Promise<{ issues: SampleIssue[]; records: ParsedRecord[] }> => {
         const transcoder = await constructUtf8Transcoder(preview.encodingId, toolConfigs);
-        const recordParser = core.constructRecordParser(convertDelimiterToByte(delimiter));
+        const recordParser = core.constructRecordParser(convertDelimiterToByte(delimiter), characterBytes);
         try {
             const records = unpackRecordBatch(recordParser.pushChunk(transcoder == null ? preview.bytes : transcoder.transcode(preview.bytes)));
             if (transcoder != null) {
@@ -228,7 +248,8 @@ export async function* auditStream(
 ): AsyncGenerator<{ recordCount: number }, StreamAudit, undefined> {
     const transcoder = await constructUtf8Transcoder(options.encodingId, toolConfigs);
     options.abortSignal.throwIfAborted();
-    const recordAuditor = core.constructRecordAuditor(convertDelimiterToByte(options.valueDelimiterId), options.hasHeaders !== false);
+    const characterBytes = constructCharacterBytes(options.delimitedTextReadingConfig);
+    const recordAuditor = core.constructRecordAuditor(convertDelimiterToByte(options.valueDelimiterId), options.hasHeaders !== false, characterBytes);
     let isHandedOver = false;
     try {
         for await (const slice of readSlices(stream, transcoder, options.abortSignal)) yield { recordCount: recordAuditor.pushChunk(slice) };
@@ -281,7 +302,8 @@ export async function* convertStream(
     const kinds = Uint16Array.from(columnConfigs, buildColumnKind);
     const sourceIndexes = Uint32Array.from(columnConfigs, (columnConfig, columnIndex) => columnConfig.derivedFromColumnIndex ?? columnIndex);
     const delimiter = convertDelimiterToByte(options.valueDelimiterId);
-    const recordConverter = core.constructRecordConverter(delimiter, options.hasHeaders, kinds, sourceIndexes, recordsPerChunk);
+    const characterBytes = constructCharacterBytes(options.delimitedTextReadingConfig);
+    const recordConverter = core.constructRecordConverter(delimiter, options.hasHeaders, kinds, sourceIndexes, recordsPerChunk, characterBytes);
     let isHeaderPending = options.hasHeaders;
     let unpackDuration = 0; // Taking the values out of WebAssembly is part of converting them, so it is timed with it.
     const takeChunk = (batch: ConvertedBatch): ConvertedRecordsChunk => {
@@ -367,7 +389,7 @@ async function* readSlices(stream: ReadableStream<Uint8Array>, transcoder: Utf8T
 function buildSummary(recordCounter: RecordCounter): ParseStreamSummary {
     return {
         byteCount: recordCounter.byteCount,
-        commentLineCount: 0, // Comments are not read, as csv-parse is set up in 'dpuse-tool-adaltas-csv-parser'.
+        commentLineCount: recordCounter.commentLineCount,
         emptyLineCount: recordCounter.emptyLineCount,
         issueCount: recordCounter.issueCount,
         issues: takeIssues(recordCounter),
@@ -469,10 +491,26 @@ function unpackArrowColumn(batch: ConvertedBatch, columnConfig: ColumnReadingCon
 // The Rust core splits on one byte, so a delimiter the user typed must be one ASCII character. Anything longer is
 // refused rather than cut to its first character, which would read the item wrongly.
 function convertDelimiterToByte(delimiter: ValueDelimiterId): number {
-    const character = getValueDelimiterCharacter(delimiter);
+    return convertCharacterToByte(getValueDelimiterCharacter(delimiter), 'Value delimiter');
+}
+
+function convertCharacterToByte(character: string, name: string): number {
     const byte = character.codePointAt(0);
-    if (byte == null || character.length !== 1 || byte > 0x7f) throw new Error(`Value delimiter '${character}' is not a single ASCII character.`);
+    if (byte == null || character.length !== 1 || byte > 0x7f) throw new Error(`${name} '${character}' is not a single ASCII character.`);
     return byte;
+}
+
+// The comment, quote and escape characters the user chose, as the Rust core takes them. An escape character the same
+// as the quote is how a quote is written twice, which is the core's own way, so it is left out. Each is one byte, as
+// the value delimiter is, and a longer one is refused.
+function constructCharacterBytes(readingConfig: DelimitedTextReadingConfig = DEFAULT_DELIMITED_TEXT_READING_CONFIG): RecordCharacterBytes {
+    const { commentCharacter, escapeCharacter, quoteCharacter } = readingConfig;
+    const hasEscape = quoteCharacter !== '' && escapeCharacter !== undefined && escapeCharacter !== quoteCharacter;
+    return {
+        comment: commentCharacter === '' ? undefined : convertCharacterToByte(commentCharacter, 'Comment character'),
+        escape: hasEscape ? convertCharacterToByte(escapeCharacter, 'Escape character') : undefined,
+        quote: quoteCharacter === '' ? undefined : convertCharacterToByte(quoteCharacter, 'Quote character')
+    };
 }
 
 // The Rust core reads UTF-8. Text in any other encoding is decoded and encoded again as UTF-8 on the way in, so it is
