@@ -1,7 +1,7 @@
 {
     "id": "dpuse-reader-shared",
     "label": {
-        "en": "DPUse Shared Reader"
+        "en": "DPUse Reader Shared"
     },
     "description": {
         "en": "The Shared Reader library holds what every DPUse parser shares: it infers the type of each value, audits each column of an item and converts each value to its column's type. The TypeScript is loaded once, however many parsers, connectors and engines ask for it. The Rust is compiled into each Rust parser tool. Both are held to the same cases, so an item is read the same way whichever parser reads it."
@@ -11,5 +11,5 @@
     "iconDark": null,
     "statusId": "releaseCandidate",
     "typeId": "tool",
-    "version": "1.0.105"
+    "version": "1.0.106"
 }
