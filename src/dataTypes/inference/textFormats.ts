@@ -1,10 +1,10 @@
 // ── DPUse Framework
+import { COUNTRY_CODE_PAIRS } from '@dpuse/dpuse-shared';
 import type { DataSubtypeId, StringSubtypeId } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { CURRENCY_CODES } from '@/dataTypes/inference/currencyNames';
 import { LANGUAGE_CODES } from '@/dataTypes/inference/languageCodes';
-import { COUNTRY_ALPHA_2_CODES, COUNTRY_CODES } from '@/dataTypes/inference/countryCodes';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -36,6 +36,8 @@ export const TEXT_FORMAT_IDS: TextFormatId[] = [
 // Formats that can be written as digits alone, which are read as numbers before any text is checked.
 export const DIGIT_TEXT_FORMAT_IDS = new Set<TextFormatId>(['isbn', 'paymentCard']);
 
+const COUNTRY_ALPHA_2_CODES = new Set(COUNTRY_CODE_PAIRS.map(([alpha2Code]) => alpha2Code));
+const COUNTRY_CODES = new Set(COUNTRY_CODE_PAIRS.flat());
 const CURRENCY_CODE_SET = new Set(CURRENCY_CODES);
 
 const MAX_EMAIL_LENGTH = 254; // The longest address mail servers accept.
