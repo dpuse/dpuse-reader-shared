@@ -35,8 +35,8 @@ export interface ColumnTally {
     valueCount: number; // Values that are not void.
 }
 
-// The decimal separator and the date order that settle a column whose values prove neither. The browser's when not
-// given.
+// The decimal separator and the date order that settle a column whose values prove neither. Those of the format locale
+// when not given.
 export interface ColumnLocale {
     dateOrderId: DateOrderId;
     decimalSeparatorId: DecimalSeparatorId;
@@ -72,6 +72,10 @@ const NULL_WORD_CLASSIFICATION: ValueClassification = {
     typeKey: 'string.plain',
     unitsId: undefined
 };
+
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const formatLocaleState: { id: string | undefined } = { id: undefined }; // The browser's language is used until the engine sets one.
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -388,13 +392,21 @@ function settleCompactTemporalValues(tally: ColumnTally, columnConfig: ColumnAud
     for (const [value, countedValue] of tally.profile.valueCounts) countedValue.typeKey = `temporal.${readCompactTemporalValue(value)?.dataSubtypeId ?? 'date'}`; // Read as numbers, but every value in the column is a compact date.
 }
 
+// The locale the user reads dates and numbers in, such as 'en-GB'. The engine sets it, because this module runs in the
+// engine's worker, which cannot read the region the user chose in the app.
+export function setFormatLocale(formatLocaleId: string): void {
+    formatLocaleState.id = formatLocaleId;
+}
+
 export function determineLocaleDecimalSeparator(): DecimalSeparatorId {
-    const decimalPart = new Intl.NumberFormat(navigator.language).formatToParts(1.5).find((part) => part.type === 'decimal');
+    const decimalPart = new Intl.NumberFormat(formatLocaleState.id ?? navigator.language).formatToParts(1.5).find((part) => part.type === 'decimal');
     return decimalPart?.value === ',' ? ',' : '.';
 }
 
 export function determineLocaleDateOrder(): DateOrderId {
-    const partTypes = new Intl.DateTimeFormat(navigator.language, { day: 'numeric', month: 'numeric' }).formatToParts(new Date(2000, 0, 2)).map((part) => part.type);
+    const partTypes = new Intl.DateTimeFormat(formatLocaleState.id ?? navigator.language, { day: 'numeric', month: 'numeric' })
+        .formatToParts(new Date(2000, 0, 2))
+        .map((part) => part.type);
     return partTypes.indexOf('day') < partTypes.indexOf('month') ? 'dayFirst' : 'monthFirst';
 }
 

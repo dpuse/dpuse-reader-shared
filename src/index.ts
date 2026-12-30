@@ -5,3 +5,4 @@
 export { classifyRecordValues, convertValue, deriveValue } from '@/dataTypes/conversion';
 export { auditParsedStream, completeStreamAudit, constructColumnAuditor, constructStreamAuditor, inferDataTypes } from '@/dataTypes';
 export { isVoidValue } from '@/dataTypes/inference/classification';
+export { setFormatLocale } from '@/dataTypes/columnTally';

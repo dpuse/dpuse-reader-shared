@@ -22,7 +22,8 @@ describe('the module', () => {
             'convertValue',
             'deriveValue',
             'inferDataTypes',
-            'isVoidValue'
+            'isVoidValue',
+            'setFormatLocale'
         ]);
     });
 });
