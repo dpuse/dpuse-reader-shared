@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "0.15.0",
-    "generatedAt": "2026-12-28T14:50:35.185Z",
+    "generatedAt": "2026-12-30T17:46:10.911Z",
     "integration": "vite",
     "sources": false,
     "gzip": true,
@@ -21,8 +21,8 @@
       "name": "[unassigned]",
       "type": "other",
       "format": "other",
-      "uncompressed": 6672,
-      "gzip": 285,
+      "uncompressed": 6697,
+      "gzip": 297,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -40,8 +40,8 @@
       "kind": "asset",
       "name": "dist/dpuse-reader-shared.es.js",
       "type": "script",
-      "uncompressed": 103412,
-      "gzip": 30292,
+      "uncompressed": 103714,
+      "gzip": 30319,
       "brotli": 0
     },
     {
@@ -57,15 +57,15 @@
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 88382
+      "uncompressed": 93027
     },
     {
       "kind": "chunk",
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 9831,
-      "gzip": 2674,
+      "uncompressed": 13846,
+      "gzip": 4077,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -82,7 +82,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 12424,
-      "gzip": 3596,
+      "gzip": 3579,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -91,14 +91,14 @@
       "name": "src/dataTypes/columnTally.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 20454
+      "uncompressed": 20639
     },
     {
       "kind": "chunk",
       "name": "src/dataTypes/columnTally.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 10513,
+      "uncompressed": 10582,
       "gzip": 3057,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
@@ -116,7 +116,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 1412,
-      "gzip": 582,
+      "gzip": 581,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -133,7 +133,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 1029,
-      "gzip": 534,
+      "gzip": 533,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -150,7 +150,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 7535,
-      "gzip": 2427,
+      "gzip": 2416,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -167,7 +167,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 854,
-      "gzip": 428,
+      "gzip": 426,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -184,24 +184,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 1997,
-      "gzip": 753,
-      "brotli": 0,
-      "parent": "dist/dpuse-reader-shared.es.js"
-    },
-    {
-      "kind": "filesystem",
-      "name": "src/dataTypes/inference/countryCodes.ts",
-      "type": "script",
-      "format": "esm",
-      "uncompressed": 4196
-    },
-    {
-      "kind": "chunk",
-      "name": "src/dataTypes/inference/countryCodes.ts",
-      "type": "script",
-      "format": "esm",
-      "uncompressed": 3861,
-      "gzip": 1298,
+      "gzip": 751,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -217,8 +200,8 @@
       "name": "src/dataTypes/inference/currencyNames.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 1291,
-      "gzip": 862,
+      "uncompressed": 1287,
+      "gzip": 854,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -235,7 +218,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 1172,
-      "gzip": 403,
+      "gzip": 401,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -251,8 +234,8 @@
       "name": "src/dataTypes/inference/languageCodes.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 657,
-      "gzip": 379,
+      "uncompressed": 656,
+      "gzip": 378,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -269,7 +252,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 14508,
-      "gzip": 4411,
+      "gzip": 4393,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -303,7 +286,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 13725,
-      "gzip": 3417,
+      "gzip": 3400,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -312,15 +295,15 @@
       "name": "src/dataTypes/inference/textFormats.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 6773
+      "uncompressed": 6891
     },
     {
       "kind": "chunk",
       "name": "src/dataTypes/inference/textFormats.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 3689,
-      "gzip": 1411,
+      "uncompressed": 3748,
+      "gzip": 1425,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -337,7 +320,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 12142,
-      "gzip": 3681,
+      "gzip": 3658,
       "brotli": 0,
       "parent": "dist/dpuse-reader-shared.es.js"
     },
@@ -346,7 +329,7 @@
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 292
+      "uncompressed": 351
     },
     {
       "kind": "filesystem",

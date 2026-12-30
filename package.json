@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-reader-shared",
-    "version": "1.0.106",
+    "version": "1.0.107",
     "private": false,
     "description": "What every DPUse parser shares: type inference, the audit of each column and the conversion of each value to its column's type, in TypeScript and in Rust.",
     "license": "MIT",
