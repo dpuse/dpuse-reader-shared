@@ -127,23 +127,23 @@ The dependency tree below shows how each package in the table above is reached �
     - **[serde](https://github.com/serde-rs/serde)** 1.0.230 — this month: 2026-12-08
         - **[serde_core](https://github.com/serde-rs/serde)** 1.0.230 — this month: 2026-12-08
     - **[serde-wasm-bindgen](https://github.com/RReverser/serde-wasm-bindgen)** 0.6.5 — 34 mths ago: 2024-02-27 ⚠️
-        - **[js-sys](https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys)** 0.3.108 — this month: 2026-12-24
+        - **[js-sys](https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys)** 0.3.108 — this month: 2026-12-24 → latest: 0.3.109 — this month: 2026-12-31 ❗
             - **[cfg-if](https://github.com/rust-lang/cfg-if)** 1.0.5 — 3 mths ago: 2026-09-16
             - **[futures-util](https://github.com/rust-lang/futures-rs)** 0.3.34 — 4 mths ago: 2026-08-11
                 - **[futures-core](https://github.com/rust-lang/futures-rs)** 0.3.34 — 4 mths ago: 2026-08-11
                 - **[futures-task](https://github.com/rust-lang/futures-rs)** 0.3.34 — 4 mths ago: 2026-08-11
                 - **[pin-project-lite](https://github.com/taiki-e/pin-project-lite)** 0.2.19 — this month: 2026-12-02
-                - **[slab](https://github.com/tokio-rs/slab)** 0.4.12 — 10 mths ago: 2026-01-31 ⚠️
-            - **[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen)** 0.2.131 — this month: 2026-12-24
+                - **[slab](https://github.com/tokio-rs/slab)** 0.4.12 — 11 mths ago: 2026-01-31 ⚠️
+            - **[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen)** 0.2.131 — this month: 2026-12-24 → latest: 0.2.132 — this month: 2026-12-31 ❗
                 - **[cfg-if](https://github.com/rust-lang/cfg-if)** 1.0.5 — 3 mths ago: 2026-09-16
-                - **[wasm-bindgen-shared](https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared)** 0.2.131 — this month: 2026-12-24
+                - **[wasm-bindgen-shared](https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared)** 0.2.131 — this month: 2026-12-24 → latest: 0.2.132 — this month: 2026-12-31 ❗
                     - **[unicode-ident](https://github.com/dtolnay/unicode-ident)** 1.0.27 — 2 mths ago: 2026-10-12
         - **[serde](https://github.com/serde-rs/serde)** 1.0.230 — this month: 2026-12-08
-        - **[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen)** 0.2.131 — this month: 2026-12-24
-    - **[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen)** 0.2.131 — this month: 2026-12-24
+        - **[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen)** 0.2.131 — this month: 2026-12-24 → latest: 0.2.132 — this month: 2026-12-31 ❗
+    - **[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen)** 0.2.131 — this month: 2026-12-24 → latest: 0.2.132 — this month: 2026-12-31 ❗
 - **dpuse-reader-shared-test-core** 0.1.0 — this project's Rust code, compiled into its WebAssembly
     - **dpuse-reader-shared** 0.1.0 — this project's Rust code, compiled into its WebAssembly
-    - **[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen)** 0.2.131 — this month: 2026-12-24
+    - **[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen)** 0.2.131 — this month: 2026-12-24 → latest: 0.2.132 — this month: 2026-12-31 ❗
 
 <!-- DEPENDENCY_LICENSES_END -->
 
